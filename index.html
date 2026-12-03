@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rótulos Provincia · Vanta</title>
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@400;600;700;800&family=Poppins:wght@400;500;600;700&family=Great+Vibes&family=Dancing+Script:wght@400;700&family=Playfair+Display:ital,wght@0,700;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Montserrat',sans-serif;background:#f2f2f2;color:#111}
+header{background:#000;color:#fff;padding:14px 16px;font-weight:800;letter-spacing:3px;font-size:16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center}
+header small{font-weight:500;letter-spacing:1px;font-size:11px;opacity:.7}
+.wrap{max-width:1100px;margin:0 auto;padding:14px;display:grid;gap:14px}
+@media(min-width:900px){.wrap{grid-template-columns:420px 1fr;align-items:start}.prev{position:sticky;top:64px}}
+.prev{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+#view{width:100%;display:block;border:1px solid #ddd;border-radius:6px;background:#fff}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+button{font-family:inherit;font-weight:700;font-size:14px;border:none;border-radius:10px;padding:12px;cursor:pointer;background:#000;color:#fff}
+button.sec{background:#fff;color:#000;border:2px solid #000}
+button.mini{padding:7px 10px;font-size:12px;border-radius:8px}
+button.del{background:#fff;color:#c00;border:2px solid #c00}
+.info{font-size:11px;color:#666;margin-top:8px;text-align:center}
+.ed{display:grid;gap:10px}
+details{background:#fff;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden}
+summary{padding:14px 16px;font-weight:800;font-size:14px;letter-spacing:1px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:'+';font-size:18px}
+details[open] summary::after{content:'–'}
+.body{padding:0 16px 16px;display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:11px;font-weight:700;letter-spacing:.5px;color:#555;text-transform:uppercase}
+input[type=text],input[type=number],select,textarea{font-family:inherit;font-size:15px;padding:10px;border:1.5px solid #ccc;border-radius:9px;width:100%;background:#fff;color:#111}
+textarea{resize:vertical;min-height:44px}
+input[type=range]{width:100%;accent-color:#000}
+input[type=file]{font-size:13px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{border:1.5px solid #e2e2e2;border-radius:12px;padding:12px;display:grid;gap:10px}
+.card h4{font-size:12px;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;text-transform:none;color:#222}
+.addbar{display:flex;flex-wrap:wrap;gap:6px}
+.toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#1a7f37;color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:20px;opacity:0;transition:opacity .2s;z-index:9;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>RÓTULOS PROVINCIA <small>100 × 152 mm · térmica</small></header>
+<div class="wrap">
+  <div class="prev">
+    <canvas id="view"></canvas>
+    <div class="btns">
+      <button id="bPdf">Descargar PDF</button>
+      <button id="bPng">Descargar PNG</button>
+      <button class="sec" id="bSave">Guardar como predeterminado</button>
+      <button class="sec" id="bReset">Restablecer todo</button>
+    </div>
+    <div class="info">Salida en negro 100%, 800 × 1216 px (8 puntos/mm, 203 dpi) · PDF de 100 × 152 mm exactos</div>
+  </div>
+  <div class="ed" id="ed"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================== CONFIG ================== */
+const DPMM = 8;                 // 8 puntos por mm = 203 dpi (Xprinter)
+const PW = 100, PH = 152;       // medida de la hoja en mm
+const W = PW * DPMM, H = PH * DPMM;
+const STORE = 'vantaRotuloProvincia_v1';
+const GRACIAS_IMG = 'gracias.png';
+
+const ICONS = {
+  truck:   {vb:[54,40], d:'M14 6h22v22H14M36 14h8l7 8v6h-15M2 12h8M4 19h7M6 26h4', white:'M25 31a5 5 0 1 0-10 0a5 5 0 1 0 10 0M48 31a5 5 0 1 0-10 0a5 5 0 1 0 10 0'},
+  user:    {vb:[34,36], d:'M24.5 10a7.5 7.5 0 1 1-15 0a7.5 7.5 0 1 1 15 0M3 34c0-8 6-13 14-13s14 5 14 13'},
+  box:     {vb:[36,36], d:'M18 3l14 7v16l-14 7-14-7V10zM4 10l14 7 14-7M18 17v16'},
+  box2:    {vb:[36,36], d:'M18 3l14 7v16l-14 7-14-7V10zM4 10l14 7 14-7M18 17v16M11 6.5l14 7'},
+  whatsapp:{vb:[40,40], d:'M20 4a16 16 0 0 0-13.8 24L4 36l8.3-2.2A16 16 0 1 0 20 4z', fill:'M14 13c0 7 6 13 13 13l1.5-3.5-4-2-1.7 1.6c-2.3-1-4-2.7-5-5l1.6-1.7-2-4z'},
+  phone:   {vb:[24,24], d:'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z'},
+  pin:     {vb:[24,24], d:'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0zM15 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0'},
+  bag:     {vb:[24,24], d:'M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0'},
+  gift:    {vb:[24,24], d:'M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z'}
+};
+const SHAPES = {
+  heart:  {vb:[58,52], d:'M29 48C10 34 3 25 3 15A12 12 0 0 1 29 9a12 12 0 0 1 26 6c0 10-7 19-26 33z', name:'Corazón'},
+  star:   {vb:[24,24], d:'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z', name:'Estrella'},
+  sparkle:{vb:[24,24], d:'M12 1c1 6 5 10 11 11-6 1-10 5-11 11-1-6-5-10-11-11 6-1 10-5 11-11z', name:'Destello'},
+  circle: {vb:[24,24], d:'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0', name:'Círculo'},
+  line:   {vb:[100,4], d:'M0 2H100', name:'Línea'},
+  dashed: {vb:[100,4], d:'M0 2H100', dash:true, name:'Línea punteada'}
+};
+const ICON_NAMES = {none:'Sin icono',truck:'Camión',user:'Persona',box:'Caja',box2:'Caja (producto)',whatsapp:'WhatsApp',phone:'Teléfono',pin:'Ubicación',bag:'Bolsa',gift:'Regalo',custom:'Imagen propia'};
+const FONTS = ['Montserrat','Open Sans','Poppins','Playfair Display','Great Vibes','Dancing Script'];
+const LOGO_D = 'M6 8H34L74 122H46ZM46 122H74L126 8H98ZM126 8H136L164 122H136L116 40Z';
+
+function defaults(){
+  return {
+    margin: 3,
+    border: 5,
+    header: {bg:true},
+    logo: {src:null, size:100},
+    brand: {text:'VANTA', size:84, spacing:20},
+    phone: {icon:{type:'whatsapp',src:null}, text:'937-753-764', size:30},
+    method: {icon:{type:'truck',src:null}, label:'MÉTODO DE ENVÍO :', value:'AGENCIA SHALOM'},
+    dest: {icon:{type:'user',src:null}, title:'DESTINATARIO', size:25, rows:[
+      {k:'NOMBRE :', v:'WILLY ANDERSON PAREDES TOLEDO'},
+      {k:'AGENCIA :', v:'SHALOM VMT'},
+      {k:'CIUDAD :', v:'VILLA MARIA DEL TRIUNFO'},
+      {k:'TELÉFONO :', v:'773 971 1715'}
+    ]},
+    pkg: {icon:{type:'box',src:null}, title:'PAQUETE', count:1, items:[
+      {icon:{type:'box2',src:null}, frame:true, label:'PRODUCTO :', name:'CK MONOGRAMA', qtyLabel:'Cantidad :', qty:'1'},
+      {icon:{type:'box2',src:null}, frame:true, label:'PRODUCTO :', name:'BILLETERA GUESS', qtyLabel:'Cantidad :', qty:'1'}
+    ]},
+    thanks: {elements:[
+      {type:'image', src:GRACIAS_IMG, x:50, y:50, w:86, rot:0}
+    ]},
+    web: {text:'WWW.VANTAPERUSHOP.COM', size:25, line:true}
+  };
+}
+
+/* ================== ESTADO ================== */
+let S;
+try{ S = JSON.parse(localStorage.getItem(STORE)) || defaults(); }catch(e){ S = defaults(); }
+const imgCache = {};
+function tinted(src, color){
+  const im = getImg(src); if(!im) return null;
+  const k = src.length + color + src.slice(-40);
+  if(tinted.c[k]) return tinted.c[k];
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+  return tinted.c[k] = c;
+}
+tinted.c = {};
+function getImg(src){
+  if(!src) return null;
+  if(imgCache[src]) return imgCache[src].complete ? imgCache[src] : null;
+  const im = new Image(); im.onload = render; im.src = src; imgCache[src] = im; return null;
+}
+  /* ================== DIBUJO ================== */
+const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+const ctx = cv.getContext('2d');
+const view = document.getElementById('view'); view.width = W; view.height = H;
+
+function font(w, s, f, it){ return (it?'italic ':'') + w + ' ' + s + 'px "' + f + '"'; }
+function spaced(t, x, y, sp, align){
+  const chars = [...t]; let tw = 0;
+  chars.forEach((c,i)=>{ tw += ctx.measureText(c).width + (i<chars.length-1?sp:0); });
+  let cx = align==='center' ? x - tw/2 : align==='right' ? x - tw : x;
+  const a = ctx.textAlign; ctx.textAlign = 'left';
+  chars.forEach(c=>{ ctx.fillText(c, cx, y); cx += ctx.measureText(c).width + sp; });
+  ctx.textAlign = a; return tw;
+}
+function spacedW(t, sp){ const c=[...t]; return c.reduce((a,ch)=>a+ctx.measureText(ch).width,0) + sp*Math.max(0,c.length-1); }
+function fitFont(t, w, size, maxW, f, min){
+  let s = size; ctx.font = font(w, s, f);
+  while(ctx.measureText(t).width > maxW && s > (min||10)){ s -= 1; ctx.font = font(w, s, f); }
+  return s;
+}
+function wrapLines(t, maxW){
+  const words = t.split(' '); const lines = []; let cur = '';
+  words.forEach(wd=>{ const tt = cur ? cur+' '+wd : wd; if(ctx.measureText(tt).width > maxW && cur){ lines.push(cur); cur = wd; } else cur = tt; });
+  if(cur) lines.push(cur); return lines;
+}
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+function drawPath(def, x, y, size, color, lw, opt){
+  // size = alto en px
+  opt = opt || {};
+  const sc = size / def.vb[1];
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.lineWidth = lw / sc; ctx.strokeStyle = color;
+  if(def.dash) ctx.setLineDash([6,4]);
+  if(opt.filled){ ctx.fillStyle = color; ctx.fill(new Path2D(def.d)); }
+  else ctx.stroke(new Path2D(def.d));
+  if(def.white){ const p = new Path2D(def.white); ctx.fillStyle = opt.bg || '#fff'; ctx.fill(p); ctx.stroke(p); }
+  if(def.fill){ ctx.fillStyle = color; ctx.fill(new Path2D(def.fill)); }
+  ctx.restore();
+  return def.vb[0] * sc;
+}
+// dibuja icono (integrado o imagen propia). Devuelve ancho usado
+function drawIcon(ic, x, y, size, color, bg){
+  if(!ic || ic.type === 'none') return 0;
+  if(ic.type === 'custom'){
+    const im = tinted(ic.src, color); if(!im) return size;
+    const w = size * im.width / im.height;
+    ctx.drawImage(im, x, y, w, size); return w;
+  }
+  const def = ICONS[ic.type]; if(!def) return 0;
+  return drawPath(def, x, y, size, color, Math.max(3, size/10), {bg});
+}
+
+function render(){
+  const m = S.margin * DPMM, bw = S.border;
+  const X = m + bw/2, Y = m + bw/2, BW = W - 2*m - bw, BH = H - 2*m - bw;
+  const L = m + 40, R = W - m - 40, CW = R - L;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
+  ctx.textBaseline = 'alphabetic';
+
+  /* ---- Encabezado ---- */
+  const HH = 200;
+  const hTop = m, hFg = S.header.bg ? '#fff' : '#000', hBg = S.header.bg ? '#000' : '#fff';
+  if(S.header.bg){
+    ctx.save(); rr(m, m, W-2*m, H-2*m, 22); ctx.clip();
+    ctx.fillStyle = '#000'; ctx.fillRect(m, m, W-2*m, HH); ctx.restore();
+  }
+  // logo
+  const lh = 120 * S.logo.size/100, lx = m + 44, ly = hTop + HH/2 - lh/2;
+  let logoW = 150;
+  if(S.logo.src){
+    const im = tinted(S.logo.src, hFg);
+    if(im){ logoW = lh * im.width / im.height; ctx.drawImage(im, lx, ly, logoW, lh); }
+  } else {
+    const sc = lh/130; logoW = 170*sc;
+    ctx.save(); ctx.translate(lx, ly); ctx.scale(sc, sc);
+    const p = new Path2D(LOGO_D); ctx.fillStyle = hBg; ctx.fill(p);
+    ctx.lineWidth = 7; ctx.strokeStyle = hFg; ctx.lineJoin = 'miter'; ctx.stroke(p); ctx.restore();
+  }
+  // marca y teléfono
+  const bx0 = lx + logoW + 20, bcx = (bx0 + R) / 2;
+  ctx.fillStyle = hFg;
+  let bs = S.brand.size; ctx.font = font(700, bs, 'Montserrat');
+  while(spacedW(S.brand.text, S.brand.spacing) > R - bx0 && bs > 20){ bs--; ctx.font = font(700, bs, 'Montserrat'); }
+  spaced(S.brand.text, bcx, hTop + 112, S.brand.spacing, 'center');
+  ctx.font = font(500, S.phone.size, 'Poppins');
+  const pt = S.phone.text, ptw = ctx.measureText(pt).width;
+  const isz = S.phone.size * 1.15, hasI = S.phone.icon.type !== 'none';
+  const tot = ptw + (hasI ? isz + 12 : 0);
+  let px = bcx - tot/2; const py = hTop + 166;
+  if(hasI){ drawIcon(S.phone.icon, px, py - isz*0.8, isz, hFg, hBg); px += isz + 12; }
+  ctx.fillStyle = hFg; ctx.textAlign = 'left'; ctx.fillText(pt, px, py);
+
+  /* ---- Método de envío ---- */
+  ctx.fillStyle = '#000';
+  let y = hTop + HH + 66;
+  let ix = L + 2;
+  const iw = drawIcon(S.method.icon, ix, y - 32, 40, '#000');
+  if(iw) ix += iw + 16;
+  ctx.font = font(800, 27, 'Montserrat'); ctx.fillText(S.method.label, ix, y);
+  ix += ctx.measureText(S.method.label).width + 14;
+  fitFont(S.method.value, 400, 27, R - ix, 'Open Sans', 14); ctx.fillText(S.method.value, ix, y);
+  y += 38;
+  dashLine(L, y, R);
+
+  /* ---- Destinatario ---- */
+  y += 56;
+  sectionTitle(S.dest.icon, S.dest.title, L, y);
+  y += 66;
+  const ds = S.dest.size;
+  ctx.font = font(800, ds, 'Montserrat');
+  const kw = Math.max(...S.dest.rows.map(r=>ctx.measureText(r.k).width), 0) + 22;
+  S.dest.rows.forEach(r=>{
+    ctx.font = font(800, ds, 'Montserrat'); ctx.fillText(r.k, L, y);
+    const vx = L + kw;
+    fitFont(r.v, 400, ds, R - vx, 'Open Sans', 12); ctx.fillText(r.v, vx, y);
+    y += Math.round(ds * 2.08);
+  });
+  y -= Math.round(ds*2.08) - 34;
+  dashLine(L, y, R);
+
+  /* ---- Paquete ---- */
+  y += 56;
+  sectionTitle(S.pkg.icon, S.pkg.title, L, y);
+  y += 26;
+  const n = Math.min(2, Math.max(1, +S.pkg.count||1));
+  const bh = n === 1 ? 150 : 132;
+  for(let i=0;i<n;i++){
+    drawProduct(S.pkg.items[i], L - 6, y, CW + 12, bh);
+    y += bh + 14;
+  }
+
+  /* ---- Pie / web ---- */
+  const fy = H - m - 70;
+  if(S.web.line){ ctx.fillStyle='#000'; ctx.fillRect(m + 18, fy, W - 2*m - 36, 3.5); }
+  ctx.fillStyle = '#000'; ctx.font = font(600, S.web.size, 'Montserrat');
+  let wsz = S.web.size;
+  while(spacedW(S.web.text, 4) > CW && wsz > 10){ wsz--; ctx.font = font(600, wsz, 'Montserrat'); }
+  spaced(S.web.text, W/2, fy + 44, 4, 'center');
+
+  /* ---- Gracias (elementos libres) ---- */
+  const gx = L - 20, gy = y, gw = CW + 40, gh = fy - y - 6;
+  S.thanks.elements.forEach(el => drawElement(el, gx, gy, gw, gh));
+
+  /* ---- Borde ---- */
+  ctx.lineWidth = bw; ctx.strokeStyle = '#000'; rr(X, Y, BW, BH, 22); ctx.stroke();
+
+  toBW();
+  view.getContext('2d').drawImage(cv, 0, 0);
+  saveLater();
+}
+
+function dashLine(x1, y, x2){
+  ctx.save(); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.setLineDash([10,6]);
+  ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.restore();
+}
+function sectionTitle(ic, t, x, y){
+  const w = drawIcon(ic, x, y - 30, 36, '#000');
+  ctx.fillStyle = '#000'; ctx.font = font(800, 26, 'Montserrat');
+  ctx.fillText(t, x + (w ? w + 16 : 0), y);
+}
+function drawProduct(it, x, y, w, h){
+  ctx.save(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#000'; rr(x, y, w, h, 22); ctx.stroke(); ctx.restore();
+  const fs = h - 34, fx = x + 22, fy = y + 17;
+  let tx = x + 22;
+  if(it.frame || it.icon.type !== 'none'){
+    if(it.frame){
+      ctx.save(); ctx.lineWidth = 3; ctx.setLineDash([7,5]); ctx.strokeStyle = '#000';
+      rr(fx, fy, fs + 2, fs, 16); ctx.stroke(); ctx.restore();
+    }
+    const isz = fs * 0.5;
+    if(it.icon.type === 'custom'){
+      const im = getImg(it.icon.src);
+      if(im){ const sc = Math.min((fs-16)/im.width, (fs-16)/im.height); const iw = im.width*sc, ih = im.height*sc;
+        ctx.drawImage(im, fx + (fs+2-iw)/2, fy + (fs-ih)/2, iw, ih); }
+    } else if(it.icon.type !== 'none'){
+      const def = ICONS[it.icon.type]; const iw = def.vb[0] * isz/def.vb[1];
+      drawPath(def, fx + (fs+2-iw)/2, fy + (fs-isz)/2, isz, '#000', 3.2);
+    }
+    tx = fx + fs + 24;
+  }
+  const tw = x + w - 22 - tx;
+  ctx.fillStyle = '#000';
+  ctx.font = font(800, 27, 'Montserrat'); ctx.fillText(it.label, tx, y + 44);
+  ctx.font = font(400, 25, 'Open Sans');
+  const lines = wrapLines(it.name, tw).slice(0, 2);
+  lines.forEach((ln,i)=>{ fitFont(ln, 400, 25, tw, 'Open Sans', 12); ctx.fillText(ln, tx, y + 76 + i*30); });
+  ctx.font = font(400, 24, 'Poppins'); ctx.textAlign = 'right';
+  ctx.fillText((it.qtyLabel + ' ' + it.qty).trim(), x + w - 22, y + h - 20);
+  ctx.textAlign = 'left';
+}
+function drawElement(el, gx, gy, gw, gh){
+  const cx = gx + gw * el.x/100, cy = gy + gh * el.y/100;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate((el.rot||0) * Math.PI/180);
+  ctx.fillStyle = '#000';
+  if(el.type === 'image'){
+    const im = getImg(el.src);
+    if(im){ let w = gw * el.w/100, h = w * im.height/im.width; if(h > gh*0.9){ w *= gh*0.9/h; h = gh*0.9; } ctx.drawImage(im, -w/2, -h/2, w, h); }
+  } else if(el.type === 'text'){
+    ctx.font = font(el.bold?700:400, el.size, el.font, el.italic);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const ls = String(el.text).split('\n'), lh = el.size * 1.15;
+    ls.forEach((l,i)=> ctx.fillText(l, 0, (i - (ls.length-1)/2) * lh));
+  } else if(el.type === 'shape'){
+    const def = SHAPES[el.shape]; const w = gw * el.w/100, h = w * def.vb[1]/def.vb[0];
+    drawPath(def, -w/2, -h/2, h, '#000', el.lw || 4, {filled: el.filled && !['line','dashed'].includes(el.shape)});
+  }
+  ctx.restore();
+}
+// negro 100%: todo pixel queda blanco o negro puro
+function toBW(){
+  const d = ctx.getImageData(0,0,W,H), p = d.data;
+  for(let i=0;i<p.length;i+=4){
+    const v = (p[i]*0.299 + p[i+1]*0.587 + p[i+2]*0.114) < 140 ? 0 : 255;
+    p[i]=p[i+1]=p[i+2]=v; p[i+3]=255;
+  }
+  ctx.putImageData(d,0,0);
+}
+  /* ================== IMÁGENES SUBIDAS ================== */
+// convierte cualquier imagen a un solo color (negro o blanco) con fondo transparente
+function loadMono(file, color, invert, maxSide){
+  return new Promise(res=>{
+    const fr = new FileReader();
+    fr.onload = ()=>{
+      const im = new Image();
+      im.onload = ()=>{
+        const sc = Math.min(1, (maxSide||900) / Math.max(im.width, im.height));
+        const w = Math.round(im.width*sc), h = Math.round(im.height*sc);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+        const d = x.getImageData(0,0,w,h), p = d.data;
+        const col = color === '#fff' ? 255 : 0;
+        let minX=w,minY=h,maxX=0,maxY=0;
+        for(let i=0;i<p.length;i+=4){
+          const lum = (p[i]*0.299+p[i+1]*0.587+p[i+2]*0.114)/255;
+          let ink = invert ? lum : 1 - lum; ink *= p[i+3]/255;
+          const on = ink > 0.5;
+          p[i]=p[i+1]=p[i+2]=col; p[i+3]= on ? 255 : 0;
+          if(on){ const k=i/4, px=k%w, py=(k/w)|0; if(px<minX)minX=px; if(px>maxX)maxX=px; if(py<minY)minY=py; if(py>maxY)maxY=py; }
+        }
+        x.putImageData(d,0,0);
+        if(maxX < minX){ res(c.toDataURL('image/png')); return; }
+        const t = document.createElement('canvas'); t.width = maxX-minX+1; t.height = maxY-minY+1;
+        t.getContext('2d').drawImage(c, -minX, -minY);
+        res(t.toDataURL('image/png'));
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+/* ================== EXPORTAR ================== */
+async function deflate(bytes){
+  const cs = new CompressionStream('deflate');
+  const out = new Blob([bytes]).stream().pipeThrough(cs);
+  return new Uint8Array(await new Response(out).arrayBuffer());
+}
+async function makePDF(){
+  render();
+  const d = ctx.getImageData(0,0,W,H).data, g = new Uint8Array(W*H);
+  for(let i=0;i<g.length;i++) g[i] = d[i*4];
+  const z = await deflate(g);
+  const pw = (PW/25.4*72).toFixed(3), ph = (PH/25.4*72).toFixed(3);
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = b => { if(typeof b === 'string') b = enc.encode(b); parts.push(b); len += b.length; };
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const content = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
+  ];
+  objs.forEach((o,i)=>{ offs.push(len); push(`${i+1} 0 obj\n${o}\nendobj\n`); });
+  offs.push(len);
+  push(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length ${z.length} >>\nstream\n`);
+  push(z); push('\nendstream\nendobj\n');
+  const xref = len;
+  let x = 'xref\n0 6\n0000000000 65535 f \n';
+  offs.forEach(o=>{ x += String(o).padStart(10,'0') + ' 00000 n \n'; });
+  push(x + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts, {type:'application/pdf'});
+}
+// PNG con 203 dpi grabados (para que imprima a 100 x 152 mm)
+const CRC = (()=>{ const t=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c = 0xFFFFFFFF; for(const v of b) c = CRC[(c^v)&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+async function makePNG(){
+  render();
+  const blob = await new Promise(r=>cv.toBlob(r,'image/png'));
+  const a = new Uint8Array(await blob.arrayBuffer());
+  const ppm = DPMM * 1000;
+  const chunk = new Uint8Array(21), dv = new DataView(chunk.buffer);
+  dv.setUint32(0, 9); chunk.set([112,72,89,115], 4); // pHYs
+  dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+  dv.setUint32(17, crc32(chunk.subarray(4,17)));
+  const out = new Uint8Array(a.length + 21);
+  out.set(a.subarray(0,33)); out.set(chunk,33); out.set(a.subarray(33),54);
+  return new Blob([out], {type:'image/png'});
+}
+function fileName(ext){
+  const nm = (S.dest.rows[0] && S.dest.rows[0].v || 'rotulo').trim().split(/\s+/).slice(0,2).join('_');
+  return 'Rotulo_Provincia_' + nm.replace(/[^\wÁÉÍÓÚÑáéíóúñ_-]/g,'') + '.' + ext;
+}
+function download(blob, name){
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u), 4000);
+}
+
+/* ================== EDITOR ================== */
+const ed = document.getElementById('ed');
+function get(path){ return path.split('.').reduce((o,k)=>o[k], S); }
+function set(path, v){ const ks = path.split('.'); const last = ks.pop(); ks.reduce((o,k)=>o[k], S)[last] = v; }
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+function inp(label, path, type){
+  const v = get(path);
+  if(type === 'area') return `<label>${label}<textarea data-p="${path}">${esc(v)}</textarea></label>`;
+  if(type === 'num') return `<label>${label}<input type="number" data-p="${path}" data-n="1" value="${esc(v)}"></label>`;
+  return `<label>${label}<input type="text" data-p="${path}" value="${esc(v)}"></label>`;
+}
+function range(label, path, min, max, step){
+  return `<label>${label} <span id="v_${path.replace(/\./g,'_')}">${get(path)}</span><input type="range" data-p="${path}" data-n="1" min="${min}" max="${max}" step="${step||1}" value="${get(path)}"></label>`;
+}
+function chk(label, path){ return `<label class="chk"><input type="checkbox" data-p="${path}" data-c="1" ${get(path)?'checked':''}> ${label}</label>`; }
+function iconPick(label, path, white){
+  const ic = get(path);
+  const opts = Object.keys(ICON_NAMES).map(k=>`<option value="${k}" ${ic.type===k?'selected':''}>${ICON_NAMES[k]}</option>`).join('');
+  return `<div class="card"><h4>${label}</h4><select data-icon="${path}">${opts}</select>
+    ${ic.type==='custom' ? `<input type="file" accept="image/*" data-iconfile="${path}" data-white="${white?1:''}">` : ''}</div>`;
+}
+
+function build(){
+  const open = [...ed.querySelectorAll('details')].map(d=>d.open);
+  let h = '';
+  h += `<details><summary>ENCABEZADO</summary><div class="body">
+    <div class="card"><h4>LOGO</h4>
+      <label>Subir tu logo (se convierte a blanco sobre el fondo negro)<input type="file" accept="image/*" id="logoFile"></label>
+      <label class="chk"><input type="checkbox" id="logoInv"> Mi logo es claro sobre fondo oscuro</label>
+      ${range('Tamaño del logo (%)','logo.size',40,140)}
+      ${S.logo.src ? '<button class="mini del" id="logoDel">Quitar logo propio</button>' : ''}
+    </div>
+    ${chk('Fondo negro con texto blanco','header.bg')}
+    ${inp('Nombre de la marca','brand.text')}
+    <div class="row2">${range('Tamaño','brand.size',30,110)}${range('Espaciado','brand.spacing',0,40)}</div>
+    ${iconPick('Icono del teléfono','phone.icon',true)}
+    ${inp('Teléfono','phone.text')}
+    ${range('Tamaño del teléfono','phone.size',16,40)}
+  </div></details>`;
+
+  h += `<details><summary>MÉTODO DE ENVÍO</summary><div class="body">
+    ${iconPick('Icono','method.icon')}
+    ${inp('Título','method.label')}
+    ${inp('Valor','method.value')}
+  </div></details>`;
+
+  h += `<details><summary>DESTINATARIO</summary><div class="body">
+    ${iconPick('Icono','dest.icon')}
+    ${inp('Título de la sección','dest.title')}
+    ${range('Tamaño de letra','dest.size',16,32)}
+    ${S.dest.rows.map((r,i)=>`<div class="card"><h4>FILA ${i+1} <button class="mini del" data-delrow="${i}">Quitar</button></h4>
+      <div class="row2">${inp('Etiqueta',`dest.rows.${i}.k`)}${inp('Dato',`dest.rows.${i}.v`)}</div></div>`).join('')}
+    ${S.dest.rows.length < 6 ? '<button class="mini sec" id="addRow">+ Agregar fila</button>' : ''}
+  </div></details>`;
+
+  h += `<details><summary>PAQUETE Y PRODUCTOS</summary><div class="body">
+    ${iconPick('Icono de la sección','pkg.icon')}
+    ${inp('Título de la sección','pkg.title')}
+    <label>Cantidad de productos<select data-p="pkg.count" data-n="1">
+      <option value="1" ${S.pkg.count==1?'selected':''}>1 producto</option>
+      <option value="2" ${S.pkg.count==2?'selected':''}>2 productos</option></select></label>
+    ${[0,1].slice(0, S.pkg.count).map(i=>`<div class="card"><h4>PRODUCTO ${i+1}</h4>
+      ${iconPick('Icono del producto',`pkg.items.${i}.icon`)}
+      ${chk('Marco punteado del icono',`pkg.items.${i}.frame`)}
+      ${inp('Etiqueta',`pkg.items.${i}.label`)}
+      ${inp('Nombre del producto',`pkg.items.${i}.name`)}
+      <div class="row2">${inp('Etiqueta cantidad',`pkg.items.${i}.qtyLabel`)}${inp('Cantidad',`pkg.items.${i}.qty`)}</div>
+    </div>`).join('')}
+  </div></details>`;
+
+  h += `<details><summary>GRACIAS POR TU COMPRA</summary><div class="body">
+    <div class="addbar">
+      <button class="mini" data-add="text">+ Texto</button>
+      <button class="mini" data-add="image">+ Imagen</button>
+      <button class="mini" data-add="shape">+ Elemento</button>
+    </div>
+    ${S.thanks.elements.map((el,i)=>elCard(el,i)).join('') || '<div class="info">Sin elementos</div>'}
+    <button class="mini sec" id="resetThanks">Volver al "Gracias por tu compra" original</button>
+  </div></details>`;
+
+  h += `<details><summary>WEB Y HOJA</summary><div class="body">
+    ${inp('Web (pie del rótulo)','web.text')}
+    ${range('Tamaño de la web','web.size',14,34)}
+    ${chk('Línea sobre la web','web.line')}
+    ${range('Margen de la hoja (mm)','margin',1,5,0.5)}
+    ${range('Grosor del borde (px)','border',0,8)}
+  </div></details>`;
+
+  ed.innerHTML = h;
+  ed.querySelectorAll('details').forEach((d,i)=>{ if(open[i]) d.open = true; });
+  bind();
+}
+function elCard(el, i){
+  const p = `thanks.elements.${i}`;
+  let c = '';
+  if(el.type === 'text'){
+    c = inp('Texto (Enter = nueva línea)', p+'.text', 'area') +
+      `<label>Fuente<select data-p="${p}.font">${FONTS.map(f=>`<option ${el.font===f?'selected':''}>${f}</option>`).join('')}</select></label>` +
+      range('Tamaño', p+'.size', 12, 120) +
+      `<div class="row2">${chk('Negrita', p+'.bold')}${chk('Cursiva', p+'.italic')}</div>`;
+  } else if(el.type === 'image'){
+    c = `<label>Cambiar imagen (se convierte a negro)<input type="file" accept="image/*" data-elfile="${i}"></label>
+      <label class="chk"><input type="checkbox" id="inv_${i}"> La imagen es clara sobre fondo oscuro</label>` +
+      range('Ancho (%)', p+'.w', 5, 100);
+  } else {
+    c = `<label>Elemento<select data-p="${p}.shape">${Object.keys(SHAPES).map(k=>`<option value="${k}" ${el.shape===k?'selected':''}>${SHAPES[k].name}</option>`).join('')}</select></label>` +
+      range('Ancho (%)', p+'.w', 3, 100) + range('Grosor de línea', p+'.lw', 2, 12) + chk('Relleno', p+'.filled');
+  }
+  const t = {text:'TEXTO', image:'IMAGEN', shape:'ELEMENTO'}[el.type];
+  return `<div class="card"><h4>${i+1}. ${t} <span><button class="mini sec" data-up="${i}">↑</button> <button class="mini del" data-delel="${i}">Quitar</button></span></h4>
+    ${c}<div class="row2">${range('Posición horizontal', p+'.x', 0, 100)}${range('Posición vertical', p+'.y', 0, 100)}</div>
+    ${range('Rotación (°)', p+'.rot', -180, 180)}</div>`;
+}
+  function bind(){
+  ed.querySelectorAll('[data-p]').forEach(e=>{
+    const ev = (e.tagName === 'SELECT' || e.type === 'checkbox') ? 'change' : 'input';
+    e.addEventListener(ev, ()=>{
+      const p = e.dataset.p;
+      let v = e.dataset.c ? e.checked : e.value;
+      if(e.dataset.n) v = parseFloat(v) || 0;
+      set(p, v);
+      const lab = document.getElementById('v_' + p.replace(/\./g,'_')); if(lab) lab.textContent = v;
+      if(p === 'pkg.count') build();
+      render();
+    });
+  });
+  ed.querySelectorAll('[data-icon]').forEach(e=> e.addEventListener('change', ()=>{
+    const ic = get(e.dataset.icon); ic.type = e.value; build(); render();
+  }));
+  ed.querySelectorAll('[data-iconfile]').forEach(e=> e.addEventListener('change', async ()=>{
+    if(!e.files[0]) return;
+    get(e.dataset.iconfile).src = await loadMono(e.files[0], e.dataset.white && S.header.bg ? '#fff' : '#000', false, 300);
+    render(); toast('Icono actualizado');
+  }));
+  const lf = document.getElementById('logoFile');
+  lf.addEventListener('change', async ()=>{
+    if(!lf.files[0]) return;
+    S.logo.src = await loadMono(lf.files[0], S.header.bg ? '#fff' : '#000', document.getElementById('logoInv').checked, 700);
+    build(); render(); toast('Logo actualizado');
+  });
+  const ld = document.getElementById('logoDel'); if(ld) ld.onclick = ()=>{ S.logo.src = null; build(); render(); };
+  ed.querySelectorAll('[data-delrow]').forEach(b=> b.onclick = ()=>{ S.dest.rows.splice(+b.dataset.delrow,1); build(); render(); });
+  const ar = document.getElementById('addRow'); if(ar) ar.onclick = ()=>{ S.dest.rows.push({k:'DATO :', v:''}); build(); render(); };
+  ed.querySelectorAll('[data-add]').forEach(b=> b.onclick = ()=>{
+    const t = b.dataset.add;
+    if(t === 'text') S.thanks.elements.push({type:'text', text:'Gracias por tu compra', font:'Great Vibes', size:60, bold:false, italic:false, x:50, y:50, rot:0});
+    if(t === 'image') S.thanks.elements.push({type:'image', src:null, x:50, y:50, w:40, rot:0});
+    if(t === 'shape') S.thanks.elements.push({type:'shape', shape:'heart', w:10, lw:4, filled:false, x:85, y:50, rot:0});
+    build(); render();
+    const cards = ed.querySelectorAll('details')[4]; cards.open = true;
+  });
+  ed.querySelectorAll('[data-delel]').forEach(b=> b.onclick = ()=>{ S.thanks.elements.splice(+b.dataset.delel,1); build(); render(); });
+  ed.querySelectorAll('[data-up]').forEach(b=> b.onclick = ()=>{
+    const i = +b.dataset.up; if(i<=0) return; const a = S.thanks.elements; [a[i-1],a[i]] = [a[i],a[i-1]]; build(); render();
+  });
+  ed.querySelectorAll('[data-elfile]').forEach(e=> e.addEventListener('change', async ()=>{
+    if(!e.files[0]) return; const i = +e.dataset.elfile;
+    S.thanks.elements[i].src = await loadMono(e.files[0], '#000', document.getElementById('inv_'+i).checked, 1200);
+    render(); toast('Imagen actualizada');
+  }));
+  document.getElementById('resetThanks').onclick = ()=>{ S.thanks = defaults().thanks; build(); render(); };
+}
+
+/* ================== GUARDADO ================== */
+let saveT;
+function saveLater(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 500); }
+function saveNow(){ try{ localStorage.setItem(STORE, JSON.stringify(S)); return true; }catch(e){ return false; } }
+function toast(t, warn){ const el = document.getElementById('toast'); el.textContent = t; el.style.background = warn ? '#d97706' : '#1a7f37'; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('on'), 1000); }
+
+document.getElementById('bPdf').onclick = async ()=>{ download(await makePDF(), fileName('pdf')); toast('PDF descargado'); };
+document.getElementById('bPng').onclick = async ()=>{ download(await makePNG(), fileName('png')); toast('PNG descargado'); };
+document.getElementById('bSave').onclick = ()=>{ saveNow() ? toast('Guardado como predeterminado') : toast('No se pudo guardar (imagen muy pesada)', true); };
+document.getElementById('bReset').onclick = ()=>{ if(confirm('¿Restablecer todo al diseño original?')){ S = defaults(); build(); render(); toast('Restablecido'); } };
+
+build();
+render();
+if(document.fonts){
+  document.fonts.ready.then(render);
+  ['800 27px Montserrat','700 84px Montserrat','600 25px Montserrat','400 25px "Open Sans"','400 24px Poppins','500 30px Poppins','400 60px "Great Vibes"','400 60px "Dancing Script"','700 40px "Playfair Display"']
+    .forEach(f=> document.fonts.load(f).then(render).catch(()=>{}));
+}
+</script>
+</body>
+</html>
