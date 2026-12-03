@@ -58,7 +58,7 @@ input[type=file]{font-size:13px}
       <button class="sec" id="bSave">Guardar como predeterminado</button>
       <button class="sec" id="bReset">Restablecer todo</button>
     </div>
-    <div class="info">Salida en negro 100%, 800 × 1216 px (8 puntos/mm, 203 dpi) · PDF de 100 × 152 mm exactos</div>
+    <div class="info">Salida en negro 100%, 1600 × 2432 px (406 dpi) · PDF de 100 × 152 mm exactos</div>
   </div>
   <div class="ed" id="ed"></div>
 </div>
@@ -69,8 +69,10 @@ input[type=file]{font-size:13px}
 const DPMM = 8;                 // 8 puntos por mm = 203 dpi (Xprinter)
 const PW = 100, PH = 152;       // medida de la hoja en mm
 const W = PW * DPMM, H = PH * DPMM;
+const SC = 2;                   // doble resolución: 16 puntos/mm (406 dpi), misma medida en mm
 const STORE = 'vantaRotuloProvincia_v1';
 const GRACIAS_IMG = 'gracias.png';
+const FILE_PREFIX = 'Rotulo_Provincia_';
 
 const ICONS = {
   truck:   {vb:[54,40], d:'M14 6h22v22H14M36 14h8l7 8v6h-15M2 12h8M4 19h7M6 26h4', white:'M25 31a5 5 0 1 0-10 0a5 5 0 1 0 10 0M48 31a5 5 0 1 0-10 0a5 5 0 1 0 10 0'},
@@ -141,9 +143,9 @@ function getImg(src){
   const im = new Image(); im.onload = render; im.src = src; imgCache[src] = im; return null;
 }
   /* ================== DIBUJO ================== */
-const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+const cv = document.createElement('canvas'); cv.width = W*SC; cv.height = H*SC;
 const ctx = cv.getContext('2d');
-const view = document.getElementById('view'); view.width = W; view.height = H;
+const view = document.getElementById('view'); view.width = W*SC; view.height = H*SC;
 
 function font(w, s, f, it){ return (it?'italic ':'') + w + ' ' + s + 'px "' + f + '"'; }
 function spaced(t, x, y, sp, align){
@@ -198,7 +200,7 @@ function render(){
   const m = S.margin * DPMM, bw = S.border;
   const X = m + bw/2, Y = m + bw/2, BW = W - 2*m - bw, BH = H - 2*m - bw;
   const L = m + 40, R = W - m - 40, CW = R - L;
-  ctx.setTransform(1,0,0,1,0,0);
+  ctx.setTransform(SC,0,0,SC,0,0);
   ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
   ctx.textBaseline = 'alphabetic';
 
@@ -243,7 +245,7 @@ function render(){
   if(iw) ix += iw + 16;
   ctx.font = font(800, 27, 'Montserrat'); ctx.fillText(S.method.label, ix, y);
   ix += ctx.measureText(S.method.label).width + 14;
-  fitFont(S.method.value, 400, 27, R - ix, 'Open Sans', 14); ctx.fillText(S.method.value, ix, y);
+  fitFont(S.method.value, 600, 27, R - ix, 'Open Sans', 14); ctx.fillText(S.method.value, ix, y);
   y += 38;
   dashLine(L, y, R);
 
@@ -254,13 +256,14 @@ function render(){
   const ds = S.dest.size;
   ctx.font = font(800, ds, 'Montserrat');
   const kw = Math.max(...S.dest.rows.map(r=>ctx.measureText(r.k).width), 0) + 22;
+  const step = Math.round(ds * (S.dest.rows.length > 4 ? 1.8 : 2.08));
   S.dest.rows.forEach(r=>{
     ctx.font = font(800, ds, 'Montserrat'); ctx.fillText(r.k, L, y);
     const vx = L + kw;
-    fitFont(r.v, 400, ds, R - vx, 'Open Sans', 12); ctx.fillText(r.v, vx, y);
-    y += Math.round(ds * 2.08);
+    fitFont(r.v, 600, ds, R - vx, 'Open Sans', 12); ctx.fillText(r.v, vx, y);
+    y += step;
   });
-  y -= Math.round(ds*2.08) - 34;
+  y -= step - 34;
   dashLine(L, y, R);
 
   /* ---- Paquete ---- */
@@ -268,7 +271,7 @@ function render(){
   sectionTitle(S.pkg.icon, S.pkg.title, L, y);
   y += 26;
   const n = Math.min(2, Math.max(1, +S.pkg.count||1));
-  const bh = n === 1 ? 150 : 132;
+  const bh = n === 1 ? 150 : 120;
   for(let i=0;i<n;i++){
     drawProduct(S.pkg.items[i], L - 6, y, CW + 12, bh);
     y += bh + 14;
@@ -326,10 +329,10 @@ function drawProduct(it, x, y, w, h){
   const tw = x + w - 22 - tx;
   ctx.fillStyle = '#000';
   ctx.font = font(800, 27, 'Montserrat'); ctx.fillText(it.label, tx, y + 44);
-  ctx.font = font(400, 25, 'Open Sans');
+  ctx.font = font(600, 25, 'Open Sans');
   const lines = wrapLines(it.name, tw).slice(0, 2);
-  lines.forEach((ln,i)=>{ fitFont(ln, 400, 25, tw, 'Open Sans', 12); ctx.fillText(ln, tx, y + 76 + i*30); });
-  ctx.font = font(400, 24, 'Poppins'); ctx.textAlign = 'right';
+  lines.forEach((ln,i)=>{ fitFont(ln, 600, 25, tw, 'Open Sans', 12); ctx.fillText(ln, tx, y + 76 + i*30); });
+  ctx.font = font(500, 24, 'Poppins'); ctx.textAlign = 'right';
   ctx.fillText((it.qtyLabel + ' ' + it.qty).trim(), x + w - 22, y + h - 20);
   ctx.textAlign = 'left';
 }
@@ -353,7 +356,7 @@ function drawElement(el, gx, gy, gw, gh){
 }
 // negro 100%: todo pixel queda blanco o negro puro
 function toBW(){
-  const d = ctx.getImageData(0,0,W,H), p = d.data;
+  const d = ctx.getImageData(0,0,cv.width,cv.height), p = d.data;
   for(let i=0;i<p.length;i+=4){
     const v = (p[i]*0.299 + p[i+1]*0.587 + p[i+2]*0.114) < 140 ? 0 : 255;
     p[i]=p[i+1]=p[i+2]=v; p[i+3]=255;
@@ -402,7 +405,8 @@ async function deflate(bytes){
 }
 async function makePDF(){
   render();
-  const d = ctx.getImageData(0,0,W,H).data, g = new Uint8Array(W*H);
+  const CWp = cv.width, CHp = cv.height;
+  const d = ctx.getImageData(0,0,CWp,CHp).data, g = new Uint8Array(CWp*CHp);
   for(let i=0;i<g.length;i++) g[i] = d[i*4];
   const z = await deflate(g);
   const pw = (PW/25.4*72).toFixed(3), ph = (PH/25.4*72).toFixed(3);
@@ -418,7 +422,7 @@ async function makePDF(){
   ];
   objs.forEach((o,i)=>{ offs.push(len); push(`${i+1} 0 obj\n${o}\nendobj\n`); });
   offs.push(len);
-  push(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length ${z.length} >>\nstream\n`);
+  push(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${CWp} /Height ${CHp} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length ${z.length} >>\nstream\n`);
   push(z); push('\nendstream\nendobj\n');
   const xref = len;
   let x = 'xref\n0 6\n0000000000 65535 f \n';
@@ -426,14 +430,14 @@ async function makePDF(){
   push(x + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   return new Blob(parts, {type:'application/pdf'});
 }
-// PNG con 203 dpi grabados (para que imprima a 100 x 152 mm)
+// PNG con 406 dpi grabados (para que imprima a 100 x 152 mm)
 const CRC = (()=>{ const t=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
 function crc32(b){ let c = 0xFFFFFFFF; for(const v of b) c = CRC[(c^v)&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
 async function makePNG(){
   render();
   const blob = await new Promise(r=>cv.toBlob(r,'image/png'));
   const a = new Uint8Array(await blob.arrayBuffer());
-  const ppm = DPMM * 1000;
+  const ppm = DPMM * SC * 1000;
   const chunk = new Uint8Array(21), dv = new DataView(chunk.buffer);
   dv.setUint32(0, 9); chunk.set([112,72,89,115], 4); // pHYs
   dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
@@ -444,7 +448,7 @@ async function makePNG(){
 }
 function fileName(ext){
   const nm = (S.dest.rows[0] && S.dest.rows[0].v || 'rotulo').trim().split(/\s+/).slice(0,2).join('_');
-  return 'Rotulo_Provincia_' + nm.replace(/[^\wÁÉÍÓÚÑáéíóúñ_-]/g,'') + '.' + ext;
+  return FILE_PREFIX + nm.replace(/[^\wÁÉÍÓÚÑáéíóúñ_-]/g,'') + '.' + ext;
 }
 function download(blob, name){
   const u = URL.createObjectURL(blob), a = document.createElement('a');
